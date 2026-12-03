@@ -14,7 +14,7 @@
                             </svg>
                         </button>
                     </div>
-                    <p class="text-gray-500 text-sm mt-1">Ekstraksi data operasional pelayanan ibu hamil, HPHT, usia kehamilan, TFU, diagnosa GPA, dan LiLA.</p>
+                    <p class="text-gray-500 text-sm mt-1">Ekstraksi data pelayanan ibu hamil dengan pilihan sumber diagnosa rawat jalan atau asesmen perawat.</p>
                 </div>
             </div>
             <div class="flex items-center gap-2 text-sm font-medium text-primary bg-primary/10 px-4 py-2 rounded-lg">
@@ -27,7 +27,7 @@
 
         <!-- Filter Card -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-            <form action="{{ route('rawat_jalan.pelayanan_ibu_hamil.index') }}" method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-6 items-end">
+            <form action="{{ route('rawat_jalan.pelayanan_ibu_hamil.index') }}" method="GET" class="grid grid-cols-1 md:grid-cols-5 gap-6 items-end">
                 <div>
                     <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Tanggal Mulai</label>
                     <input type="date" name="tgl_mulai" value="{{ request('tgl_mulai', date('Y-m-01')) }}" 
@@ -47,6 +47,13 @@
                                 {{ $poli->nm_poli }}
                             </option>
                         @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Mode Diagnosa</label>
+                    <select name="diagnosis_mode" class="w-full px-5 py-4 rounded-2xl bg-gray-50 border-0 focus:bg-white focus:ring-4 focus:ring-primary/10 transition outline-none text-gray-800 shadow-inner">
+                        <option value="real" {{ $diagnosisMode === 'real' ? 'selected' : '' }}>Real - Diagnosa Rawat Jalan</option>
+                        <option value="custom" {{ $diagnosisMode === 'custom' ? 'selected' : '' }}>Custom - Asesmen Perawat</option>
                     </select>
                 </div>
                 <div>
@@ -96,7 +103,9 @@
                                 <th class="px-4 py-4 font-black text-gray-400 uppercase tracking-wider text-center">USIA KEHAMILAN</th>
                                 <th class="px-4 py-4 font-black text-amber-900 bg-amber-100 uppercase tracking-wider text-center">Kecil Masa Kehamilan (cm)</th>
                                 <th class="px-4 py-4 font-black text-amber-900 bg-amber-100 uppercase tracking-wider text-center">Besar Masa Kehamilan</th>
-                                <th class="px-4 py-4 font-black text-gray-400 uppercase tracking-wider">DIAGNOSA (G..P..A..)</th>
+                                <th class="px-4 py-4 font-black text-gray-400 uppercase tracking-wider">
+                                    {{ $diagnosisMode === 'custom' ? 'ASESMEN CUSTOM' : 'DIAGNOSA REAL' }}
+                                </th>
                                 <th class="px-4 py-4 font-black text-gray-400 uppercase tracking-wider text-center">Lingkar Lengan Atas (LiLA)</th>
                             </tr>
                         </thead>
@@ -114,7 +123,6 @@
                                         $namaPasien = strtoupper($namaPasien);
                                     }
 
-                                    // Nama Suami
                                     $namaSuami = '-';
                                     if (!empty($row->keluarga) && strtoupper(trim($row->keluarga)) === 'SUAMI' && !empty($row->namakeluarga)) {
                                         $namaSuami = trim($row->namakeluarga);
@@ -190,17 +198,9 @@
                                         }
                                     }
 
-                                    // Diagnosa GPA
-                                    $diagnosa = '-';
-                                    $hasGpa = ($row->g !== null && $row->g !== '') || ($row->p !== null && $row->p !== '') || ($row->a !== null && $row->a !== '');
-                                    if ($hasGpa) {
-                                        $diagnosa = 'G' . ($row->g ?? '0') . 'P' . ($row->p ?? '0') . 'A' . ($row->a ?? '0');
-                                        if ($uk !== '-') {
-                                            $diagnosa .= ' UK ' . $uk;
-                                        }
-                                    } elseif (!empty($row->diagnosa_dokter)) {
-                                        $diagnosa = $row->diagnosa_dokter;
-                                    }
+                                    $diagnosa = $diagnosisMode === 'custom'
+                                        ? ($row->diagnosa_asesmen ?: '-')
+                                        : ($row->diagnosa_dokter ?: '-');
 
                                     // LiLA
                                     $lila = '-';
@@ -377,10 +377,16 @@
                                         <td class="p-2 text-gray-500">Tinggi Fundus Uteri dalam satuan cm</td>
                                     </tr>
                                     <tr>
-                                        <td class="p-2 font-semibold">Diagnosa (G..P..A..)</td>
-                                        <td class="p-2 font-mono text-primary">penilaian_awal_keperawatan_kebidanan</td>
-                                        <td class="p-2 font-mono text-primary">g, p, a, usia_kehamilan</td>
-                                        <td class="p-2 text-gray-500">Kombinasi Gravida, Para, Abortus & UK</td>
+                                        <td class="p-2 font-semibold">Diagnosa Real</td>
+                                        <td class="p-2 font-mono text-primary">penilaian_medis_ralan_kandungan</td>
+                                        <td class="p-2 font-mono text-primary">diagnosis</td>
+                                        <td class="p-2 text-gray-500">Mode Real: menampilkan diagnosis rawat jalan dari sumber SIMRS apa adanya</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-2 font-semibold">Asesmen Custom</td>
+                                        <td class="p-2 font-mono text-primary">pemeriksaan_ralan</td>
+                                        <td class="p-2 font-mono text-primary">penilaian</td>
+                                        <td class="p-2 text-gray-500">Mode Custom: mengambil penilaian dari kunjungan ANC yang sama</td>
                                     </tr>
                                     <tr>
                                         <td class="p-2 font-semibold">LiLA</td>

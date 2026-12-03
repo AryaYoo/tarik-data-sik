@@ -73,6 +73,7 @@ class RawatJalanController extends Controller
 
     public function pelayananIbuHamil(Request $request)
     {
+        $diagnosisMode = $this->getDiagnosisMode($request);
         $poliklinikList = $this->rawatJalanRepository->getPoliklinik();
 
         $data = null;
@@ -98,11 +99,12 @@ class RawatJalanController extends Controller
             $data->appends($request->all());
         }
 
-        return view('rawat_jalan.pelayanan_ibu_hamil.index', compact('data', 'poliklinikList'));
+        return view('rawat_jalan.pelayanan_ibu_hamil.index', compact('data', 'poliklinikList', 'diagnosisMode'));
     }
 
     public function pelayananIbuHamilExportExcel(Request $request)
     {
+        $diagnosisMode = $this->getDiagnosisMode($request);
         $data = $this->rawatJalanRepository->getPelayananIbuHamil(
             $request->tgl_mulai,
             $request->tgl_selesai,
@@ -110,22 +112,32 @@ class RawatJalanController extends Controller
         )->get();
 
         return Excel::download(
-            new \App\Exports\PelayananIbuHamilExport($data),
+            new \App\Exports\PelayananIbuHamilExport($data, $diagnosisMode),
             'pelayanan-ibu-hamil-' . now()->format('Y-m-d') . '.xlsx'
         );
     }
 
     public function pelayananIbuHamilExportPdf(Request $request)
     {
+        $diagnosisMode = $this->getDiagnosisMode($request);
         $data = $this->rawatJalanRepository->getPelayananIbuHamil(
             $request->tgl_mulai,
             $request->tgl_selesai,
             $request->kd_poli
         )->get();
 
-        $pdf = Pdf::loadView('rawat_jalan.pelayanan_ibu_hamil.pdf', compact('data'))
+        $pdf = Pdf::loadView('rawat_jalan.pelayanan_ibu_hamil.pdf', compact('data', 'diagnosisMode'))
             ->setPaper('a4', 'landscape');
 
         return $pdf->download('pelayanan-ibu-hamil-' . now()->format('Y-m-d') . '.pdf');
+    }
+
+    private function getDiagnosisMode(Request $request): string
+    {
+        $validated = $request->validate([
+            'diagnosis_mode' => 'nullable|in:real,custom',
+        ]);
+
+        return $validated['diagnosis_mode'] ?? 'real';
     }
 }

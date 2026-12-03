@@ -101,7 +101,7 @@
                 <th style="width: 7%;">USIA KEHAMILAN</th>
                 <th class="kmk-bmk" style="width: 6%;">Kecil Masa Kehamilan (cm)</th>
                 <th class="kmk-bmk" style="width: 6%;">Besar Masa Kehamilan</th>
-                <th style="width: 13%;">DIAGNOSA ( G..P..A.. )</th>
+                <th style="width: 13%;">{{ $diagnosisMode === 'custom' ? 'ASESMEN CUSTOM' : 'DIAGNOSA REAL' }}</th>
                 <th style="width: 7%;">LiLA (cm)</th>
             </tr>
         </thead>
@@ -116,7 +116,6 @@
                         $namaPasien = strtoupper($namaPasien);
                     }
 
-                    // 2. Nama Suami
                     $namaSuami = '-';
                     if (!empty($row->keluarga) && strtoupper(trim($row->keluarga)) === 'SUAMI' && !empty($row->namakeluarga)) {
                         $namaSuami = trim($row->namakeluarga);
@@ -192,17 +191,9 @@
                         }
                     }
 
-                    // 8. Diagnosa GPA
-                    $diagnosa = '-';
-                    $hasGpa = ($row->g !== null && $row->g !== '') || ($row->p !== null && $row->p !== '') || ($row->a !== null && $row->a !== '');
-                    if ($hasGpa) {
-                        $diagnosa = 'G' . ($row->g ?? '0') . 'P' . ($row->p ?? '0') . 'A' . ($row->a ?? '0');
-                        if ($uk !== '-') {
-                            $diagnosa .= ' UK ' . $uk;
-                        }
-                    } elseif (!empty($row->diagnosa_dokter)) {
-                        $diagnosa = $row->diagnosa_dokter;
-                    }
+                    $diagnosa = $diagnosisMode === 'custom'
+                        ? ($row->diagnosa_asesmen ?: '-')
+                        : ($row->diagnosa_dokter ?: '-');
 
                     // 9. LiLA
                     $lila = '-';
@@ -238,4 +229,3 @@
     </div>
 </body>
 </html>
-

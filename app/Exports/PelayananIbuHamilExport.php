@@ -15,10 +15,12 @@ class PelayananIbuHamilExport implements FromCollection, WithHeadings, WithMappi
 {
     protected $data;
     protected $no = 0;
+    protected $diagnosisMode;
 
-    public function __construct($data)
+    public function __construct($data, string $diagnosisMode = 'real')
     {
         $this->data = $data;
+        $this->diagnosisMode = $diagnosisMode;
     }
 
     public function collection()
@@ -39,7 +41,7 @@ class PelayananIbuHamilExport implements FromCollection, WithHeadings, WithMappi
             'USIA KEHAMILAN ( minggu )',
             'Kecil Masa Kehamilan (cm)',
             'Besar Masa Kehamilan',
-            'DIAGNOSA ( G..P..A.. )',
+            $this->diagnosisMode === 'custom' ? 'ASESMEN CUSTOM (pemeriksaan_ralan.penilaian)' : 'DIAGNOSA REAL (penilaian_medis_ralan_kandungan.diagnosis)',
             'Lingkar Lengan Atas (LiLA, ....cm)',
         ];
     }
@@ -48,7 +50,6 @@ class PelayananIbuHamilExport implements FromCollection, WithHeadings, WithMappi
     {
         $this->no++;
 
-        // 1. Nama Pasien
         $namaPasien = trim($row->nm_pasien ?? '');
         if ($namaPasien !== '' && !preg_match('/^(ny\.|ny\s)/i', $namaPasien)) {
             $namaPasien = 'NY. ' . strtoupper($namaPasien);
@@ -56,10 +57,8 @@ class PelayananIbuHamilExport implements FromCollection, WithHeadings, WithMappi
             $namaPasien = strtoupper($namaPasien);
         }
 
-        // 2. NIK
         $nik = $row->no_ktp ?: '-';
 
-        // 3. Nama Suami
         $namaSuami = '-';
         if (!empty($row->keluarga) && strtoupper(trim($row->keluarga)) === 'SUAMI' && !empty($row->namakeluarga)) {
             $namaSuami = trim($row->namakeluarga);
@@ -135,17 +134,10 @@ class PelayananIbuHamilExport implements FromCollection, WithHeadings, WithMappi
             }
         }
 
-        // 9. Diagnosa (G..P..A..)
-        $diagnosa = '-';
-        $hasGpa = ($row->g !== null && $row->g !== '') || ($row->p !== null && $row->p !== '') || ($row->a !== null && $row->a !== '');
-        if ($hasGpa) {
-            $diagnosa = 'G' . ($row->g ?? '0') . 'P' . ($row->p ?? '0') . 'A' . ($row->a ?? '0');
-            if ($uk !== '-') {
-                $diagnosa .= ' UK ' . $uk;
-            }
-        } elseif (!empty($row->diagnosa_dokter)) {
-            $diagnosa = $row->diagnosa_dokter;
-        }
+        // 9. Diagnosis source selected by the user
+        $diagnosa = $this->diagnosisMode === 'custom'
+            ? ($row->diagnosa_asesmen ?: '-')
+            : ($row->diagnosa_dokter ?: '-');
 
         // 10. LiLA
         $lila = '-';
@@ -182,7 +174,6 @@ class PelayananIbuHamilExport implements FromCollection, WithHeadings, WithMappi
             ],
         ]);
 
-        // Berikan warna kuning untuk header kolom 9 (Kecil Masa Kehamilan) dan 10 (Besar Masa Kehamilan) sesuai screenshot user
         $sheet->getStyle('I1:J1')->applyFromArray([
             'font' => ['bold' => true, 'color' => ['rgb' => '000000']],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'FFFF00']],
@@ -195,4 +186,3 @@ class PelayananIbuHamilExport implements FromCollection, WithHeadings, WithMappi
         return [];
     }
 }
-
